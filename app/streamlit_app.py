@@ -55,8 +55,10 @@ else:
     if up is not None:
         try:
             x = preprocess(Image.open(up))
-        except (RejectedInput, UnidentifiedImageError) as e:
+        except RejectedInput as e:
             st.warning(f"Изображение отклонено: {e}")
+        except UnidentifiedImageError:
+            st.warning("Изображение отклонено: файл не является изображением PNG или JPG.")
 
 if x is None:
     st.info("Выберите пример или загрузите изображение.")

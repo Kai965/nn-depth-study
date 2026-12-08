@@ -33,7 +33,8 @@ def test_train_save_load_predict(tmp_path):
     cfg = load_config()
     (xtr, ytr), (xva, yva), _ = load_dataset()
     small = ((xtr[:3000], ytr[:3000]), (xva[:600], yva[:600]), None)
-    r = run_experiment("mlp1", 123, cfg, small, save_model=False, log=False, max_epochs=2)
+    r = run_experiment("mlp1", 123, cfg, small, save_model=False, log=False, max_epochs=2,
+                       runs_dir=tmp_path / "runs")
     assert r["val_acc"] > 0.6  # даже 2 эпохи на 3000 примерах дают осмысленный результат
     path = tmp_path / "mlp1-s0.keras"
     r["model_obj"].save(path)

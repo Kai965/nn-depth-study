@@ -63,7 +63,7 @@ def set_seed(seed: int) -> None:
 
 def run_experiment(model_name: str, seed: int, cfg: dict | None = None, data=None,
                    save_model: bool = True, log: bool = True, max_epochs: int | None = None,
-                   verbose: int = 0) -> dict:
+                   verbose: int = 0, runs_dir: Path | None = None) -> dict:
     """Обучает модель и возвращает словарь с метриками; историю пишет в experiments/runs."""
     cfg = cfg or load_config()
     set_seed(seed)
@@ -96,8 +96,9 @@ def run_experiment(model_name: str, seed: int, cfg: dict | None = None, data=Non
     if save_model:
         MODELS_DIR.mkdir(exist_ok=True)
         model.save(MODELS_DIR / f"{exp_id}.keras")
-    RUNS_DIR.mkdir(parents=True, exist_ok=True)
-    (RUNS_DIR / f"{exp_id}.json").write_text(json.dumps({"result": res, "history": h}, indent=1,
+    runs_dir = runs_dir or RUNS_DIR
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    (runs_dir / f"{exp_id}.json").write_text(json.dumps({"result": res, "history": h}, indent=1,
                                                          ensure_ascii=False))
     if log:
         append_log(res)
