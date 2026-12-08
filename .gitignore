@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/raw/*.gz
+data/interim/*.npz
+models/*.keras
+.pytest_cache/
+*.log

@@ -1,0 +1,23 @@
+# Конфигурация эксперимента «Влияние архитектуры нейронной сети»
+data:
+  val_size: 6000          # стратифицированная валидационная часть из train (60 000)
+  split_seed: 2026        # seed разбиения фиксирован и не меняется между запусками
+train:
+  optimizer: adam
+  learning_rate: 0.001
+  batch_size: 128
+  max_epochs_mlp: 30
+  max_epochs_cnn: 15
+  patience: 3             # EarlyStopping по val_loss, restore_best_weights=True
+seeds:
+  mlp: [0, 1, 2, 3, 4]    # 5 повторных запусков для полносвязных сетей
+  cnn: [0, 1, 2]          # 3 повторных запуска для свёрточных сетей (дороже по времени)
+models:
+  - softmax               # baseline: многоклассовая логистическая регрессия (0 скрытых слоёв)
+  - mlp1                  # 1 скрытый слой x 256, ReLU
+  - mlp3                  # 3 скрытых слоя x 256, ReLU
+  - mlp8                  # 8 скрытых слоёв x 256, ReLU
+  - mlp8_sigmoid          # 8 скрытых слоёв x 256, sigmoid
+  - mlp8_bn_do            # 8 скрытых слоёв x 256, BatchNorm + ReLU + Dropout
+  - cnn2                  # 2 свёрточных блока
+  - cnn6_bn               # 6 свёрточных слоёв (3 блока) с BatchNorm
