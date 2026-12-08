@@ -72,6 +72,34 @@ def mcnemar(y_true, pred_a, pred_b) -> dict:
     return {"a_right_b_wrong": n01, "a_wrong_b_right": n10, "p": float(p)}
 
 
+def holm(pvals) -> np.ndarray:
+    """Поправка Холма для набора p-значений."""
+    pv = np.asarray(pvals, dtype=float)
+    order = np.argsort(pv)
+    adj = np.empty(len(pv))
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(pv) - rank) * pv[i]))
+        adj[i] = running
+    return adj
+
+
+def mcnemar_pairs(pr, pairs) -> pd.DataFrame:
+    """Подтверждающий парный критерий Макнемара на тесте для тех же пар и общих сидов."""
+    y = pr["y_true"]
+    rows = []
+    for a, b in pairs:
+        for seed in range(5):
+            ka, kb = f"{a}_s{seed}", f"{b}_s{seed}"
+            if ka in pr.files and kb in pr.files:
+                r = mcnemar(y, pr[ka], pr[kb])
+                rows.append({"a": a, "b": b, "seed": seed, **r,
+                             "acc_a": float((pr[ka] == y).mean()), "acc_b": float((pr[kb] == y).mean())})
+    df = pd.DataFrame(rows)
+    df["p_holm"] = holm(df.p.values)
+    return df
+
+
 def evaluate_test(order: list[str], cfg: dict) -> pd.DataFrame:
     """Однократная оценка всех сохранённых моделей на тесте; сохраняет предсказания."""
     _, _, (x_te, y_te) = load_dataset(cfg["data"]["val_size"], cfg["data"]["split_seed"])
@@ -110,20 +138,13 @@ def main():
     pairs = [("mlp3", "mlp1"), ("mlp8", "mlp3"), ("mlp8_sigmoid", "mlp8"), ("mlp8_bn_do", "mlp8"),
              ("mlp8_bn_do", "mlp3"), ("cnn2", "mlp3"), ("cnn6_bn", "cnn2"), ("mlp1", "softmax")]
     tests = pd.DataFrame([welch(df, a, b) for a, b in pairs])
-    # поправка Холма на множественные сравнения
-    order_p = np.argsort(tests.p.values)
-    m = len(tests)
-    adj = np.empty(m)
-    running = 0.0
-    for rank, i in enumerate(order_p):
-        running = max(running, min(1.0, (m - rank) * tests.p.values[i]))
-        adj[i] = running
-    tests["p_holm"] = adj
+    tests["p_holm"] = holm(tests.p.values)   # поправка Холма на множественные сравнения
     tests.to_csv(RESULTS / "welch_tests.csv", index=False)
     test = evaluate_test(order, cfg)
     test.to_csv(RESULTS / "test_summary.csv", index=False)
     pr = np.load(RESULTS / "test_predictions.npz")
     y = pr["y_true"]
+    mcnemar_pairs(pr, pairs).to_csv(RESULTS / "mcnemar_tests.csv", index=False)
     best_val = summ.sort_values("val_acc_mean", ascending=False).model.iloc[0]
     runner = summ.sort_values("val_acc_mean", ascending=False).model.iloc[1]
     mc = mcnemar(y, pr[f"{best_val}_s0"], pr[f"{runner}_s0"])

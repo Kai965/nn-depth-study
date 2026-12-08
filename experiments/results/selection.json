@@ -1,0 +1,14 @@
+{
+ "best_by_val": "cnn6_bn",
+ "runner_up": "cnn2",
+ "mcnemar_best_vs_runner": {
+  "a_right_b_wrong": 362,
+  "a_wrong_b_right": 292,
+  "p": 0.0069280959135910765
+ },
+ "mcnemar_mlp8_vs_mlp3": {
+  "a_right_b_wrong": 285,
+  "a_wrong_b_right": 243,
+  "p": 0.07427563810319841
+ }
+}
