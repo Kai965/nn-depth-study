@@ -33,12 +33,12 @@ tests/                     модульные и интеграционные т
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
-Проверено: Python 3.12, TensorFlow 2.21 (CPU).
+Проверено: Python 3.13, TensorFlow 2.21 (CPU, 2 ядра).
 
 ## Воспроизведение одной цепочкой команд
 ```bash
 python scripts/get_data.py      # данные + проверка MD5/SHA-256
-python -m src.train --all       # 34 запуска (~1 ч на CPU), журнал в experiments/log.csv
+python -m src.train --all       # 36 запусков (~1,5 ч на CPU, 2 ядра), журнал в experiments/log.csv
 python -m src.evaluate          # сводка по валидации, тесты значимости, однократная оценка на тесте
 python -m src.analysis          # градиенты по слоям, устойчивость к искажениям
 python scripts/make_notebooks.py && jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb

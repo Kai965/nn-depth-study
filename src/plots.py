@@ -92,8 +92,8 @@ def accuracy_vs_depth(summary: pd.DataFrame):
     axs[0].barh(s.model, s.val_acc_mean * 100, xerr=s.val_acc_ci95 * 100,
                 color=[COLORS[m] for m in s.model], capsize=3)
     for i, (v, h) in enumerate(zip(s.val_acc_mean, s.val_acc_ci95)):
-        axs[0].text(v * 100 + 0.25, i, f"{v * 100:.2f}", va="center", fontsize=8)
-    axs[0].set_xlim(80, 96); axs[0].invert_yaxis(); axs[0].set_xlabel("Точность на валидации, % (среднее ± 95 % ДИ)")
+        axs[0].text((v + h) * 100 + 0.25, i, f"{v * 100:.2f}".replace(".", ","), va="center", fontsize=8)
+    axs[0].set_xlim(80, 97); axs[0].invert_yaxis(); axs[0].set_xlabel("Точность на валидации, % (среднее ± 95 % ДИ)")
     for _, r in s.iterrows():
         axs[1].scatter(r.params / 1000, r.val_acc_mean * 100, s=40 + 12 * r.depth, color=COLORS[r.model])
         axs[1].annotate(r.model, (r.params / 1000, r.val_acc_mean * 100), xytext=(4, 3),
