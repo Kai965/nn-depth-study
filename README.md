@@ -70,7 +70,7 @@ git commit --amend --reset-author --no-edit   # при желании смени
 git remote add origin https://github.com/<login>/nn-depth-study.git
 git push -u origin main
 ```
-Веса моделей (`models/*.keras`) не хранятся в Git и восстанавливаются командой обучения.
+Веса моделей (`models/*.keras`) не хранятся в Git и восстанавливаются командой обучения. В сдаваемый архив положены веса сида 0 всех восьми моделей, поэтому прототип, CLI и тесты работают сразу. Сводка по валидации и статистика (`val_summary.csv`, `welch_tests.csv`) пересчитываются из `experiments/runs/*.json` без весов; для полного повторения всех 36 запусков и таблицы теста по всем сидам перенесите `experiments/runs` и `experiments/log.csv` в другую папку и выполните `python -m src.train --all` (около 1,5 ч на CPU).
 
 ## Лицензия
 Код — MIT (см. `LICENSE`). Данные Fashion-MNIST — MIT, © Zalando SE.
