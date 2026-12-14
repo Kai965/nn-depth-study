@@ -63,14 +63,11 @@ pytest tests/test_unit.py
 `welch_tests.csv` (значимость), `test_summary.csv` (тест, вычислен один раз), `selection.json`.
 Подробности — в пояснительной записке и `docs/model_card.md`.
 
-## Публикация на GitHub
-```bash
-git config user.name "Ваше имя"; git config user.email "you@example.com"
-git commit --amend --reset-author --no-edit   # при желании сменить автора последнего коммита
-git remote add origin https://github.com/<login>/nn-depth-study.git
-git push -u origin main
-```
-Веса моделей (`models/*.keras`) не хранятся в Git и восстанавливаются командой обучения. В сдаваемый архив положены веса сида 0 всех восьми моделей, поэтому прототип, CLI и тесты работают сразу. Сводка по валидации и статистика (`val_summary.csv`, `welch_tests.csv`) пересчитываются из `experiments/runs/*.json` без весов; для полного повторения всех 36 запусков и таблицы теста по всем сидам перенесите `experiments/runs` и `experiments/log.csv` в другую папку и выполните `python -m src.train --all` (около 1,5 ч на CPU).
+## Веса моделей
+В репозитории хранятся веса сида 0 всех восьми моделей (`models/*-s0.keras`), поэтому прототип, CLI и тесты работают сразу после клонирования. Остальные веса не хранятся; сводка по валидации и статистика пересчитываются из `experiments/runs/*.json` без них. Для полного повторения всех 36 запусков перенесите `experiments/runs` и `experiments/log.csv` в другую папку и выполните `python -m src.train --all` (около 1,5 ч на CPU).
+
+## Репозиторий
+https://github.com/Kai965/nn-depth-study — итоговая версия помечена тегом `v1.0`.
 
 ## Лицензия
 Код — MIT (см. `LICENSE`). Данные Fashion-MNIST — MIT, © Zalando SE.

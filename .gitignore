@@ -6,3 +6,4 @@ data/interim/*.npz
 models/*.keras
 .pytest_cache/
 *.log
+!models/*-s0.keras

@@ -8,6 +8,8 @@ from sklearn.metrics import f1_score
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "experiments" / "results"
+CLASSES = ["T-shirt/top", "Trouser", "Pullover", "Dress", "Coat", "Sandal", "Shirt", "Sneaker", "Bag", "Ankle boot"]
+RU = dict(zip(CLASSES, ["Футболка/топ", "Брюки", "Пуловер", "Платье", "Пальто", "Сандалия", "Рубашка", "Кроссовок", "Сумка", "Ботинок"]))
 
 
 def p(x, n=2):
@@ -50,9 +52,9 @@ def main():
 |---|---|
 | Точность на валидации (3 сида) | {p(s.val_acc_mean)} ± {p(s.val_acc_ci95)} % |
 | Точность на тесте (3 сида) | {p(t.test_acc_mean)} ± {p(t.test_acc_ci95)} % |
-| Macro-F1 на тесте (сид 0) | {f1_score(y, yp, average='macro'):.4f} |
-| Худший класс (F1) | Рубашка — {pc.loc['Shirt', 'f1-score']:.3f} |
-| Лучший класс (F1) | {pc['f1-score'].idxmax()} — {pc['f1-score'].max():.3f} |
+| Macro-F1 на тесте (сид 0) | {str(round(f1_score(y, yp, average='macro'), 4)).replace('.', ',')} |
+| Худший класс (F1) | Рубашка — {str(round(pc.loc['Shirt', 'f1-score'], 3)).replace('.', ',')} |
+| Лучший класс (F1) | {RU[pc.loc[CLASSES, 'f1-score'].idxmax()]} — {str(round(pc.loc[CLASSES, 'f1-score'].max(), 3)).replace('.', ',')} |
 | Доля решений при пороге 0,6 | {p((conf >= 0.6).mean(), 1)} % |
 | Точность принятых решений | {p((yp[conf >= 0.6] == y[conf >= 0.6]).mean())} % |
 
