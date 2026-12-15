@@ -2,9 +2,9 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Открыть веб-версию (web/dist/NN_demo.html)",
+      "label": "Открыть веб-версию (web/index.html)",
       "type": "shell",
-      "command": "start \"\" \"${workspaceFolder}\\web\\dist\\NN_demo.html\"",
+      "command": "start \"\" \"${workspaceFolder}\\web\\index.html\"",
       "problemMatcher": []
     },
     {

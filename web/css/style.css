@@ -1,0 +1,81 @@
+/* Оформление веб-версии прототипа. Цвета совпадают с презентацией. */
+:root{color-scheme:light dark;--bg:light-dark(#F6F7F4,#0F1D21);--card:light-dark(#FFFFFF,#18292E);--ink:light-dark(#14262B,#E8EFED);--soft:light-dark(#46585C,#A9BDB9);--line:light-dark(#DCE3E1,#2A3F44);--teal:light-dark(#1F7A6E,#5FC3B3);--amber:light-dark(#C8642A,#F0985F);--deep:#14262B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Arial,sans-serif;line-height:1.08;margin:0}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.muted{color:var(--soft)}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--teal);background:var(--teal);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--teal)}
+button:disabled{opacity:.5;cursor:default}
+select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+canvas.px{image-rendering:pixelated;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header.top{background:var(--deep);color:#F6F7F4;padding:28px 0 24px}
+header.top h1{font-size:clamp(30px,4.6vw,48px)}
+header.top p{margin:10px 0 0;color:#C9DCD8;max-width:820px}
+header.top .who{font-size:14px;color:#9FC0BA;margin-top:14px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.nav a{color:#F6F7F4;text-decoration:none;border:1px solid #3B5A60;border-radius:999px;padding:8px 14px;font-size:15px}.nav a:hover{background:#1F7A6E}
+#demo{padding:28px 0 8px}
+.demo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.panel h3{font-size:20px;margin-bottom:6px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:12px}
+.gal button{padding:0;min-height:0;aspect-ratio:1;background:#000;border:2px solid transparent;border-radius:8px;overflow:hidden;position:relative}
+.gal button canvas{width:100%;height:100%}
+.gal button[aria-pressed=true]{border-color:var(--amber)}
+.gal .tag{position:absolute;left:0;right:0;bottom:0;font-size:10px;line-height:1.3;background:rgba(0,0,0,.6);color:#fff;font-weight:400;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gal .bad{background:rgba(200,100,42,.85)}
+.drop{margin-top:14px;border:2px dashed var(--line);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.drop.over{border-color:var(--teal)}
+.res{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:420px){.res{grid-template-columns:minmax(0,1fr)}}
+#big{width:150px;height:150px;background:#000;border-radius:10px}
+.verdict{font-family:Rubik,Arial,sans-serif;font-size:26px;font-weight:700;line-height:1.15}
+.verdict small{display:block;font:14px 'IBM Plex Sans',Arial,sans-serif;color:var(--soft);margin-top:4px}
+.ok{color:var(--teal)}.warn{color:var(--amber)}
+.ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.ctrl label{font-size:14px;color:var(--soft)}
+input[type=range]{width:160px;accent-color:var(--teal);min-height:44px}
+.bars{display:grid;gap:5px;margin-top:6px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:4px;background:var(--line)}
+.bar i b{display:block;height:100%;border-radius:4px;background:var(--teal)}
+.bar.top i b{background:var(--amber)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+#how{padding:36px 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.step b{display:block;font-family:Rubik,Arial,sans-serif;font-size:26px;color:var(--teal);line-height:1.1}
+.step h3{font-size:17px;margin:6px 0 4px}
+.step p{margin:0;font-size:14px;color:var(--soft)}
+.acc{margin-top:22px;display:grid;gap:6px;max-width:860px}
+.acc div{display:grid;grid-template-columns:120px minmax(0,1fr) 60px;gap:10px;align-items:center;font-size:14px}
+.acc i{display:block;height:18px;border-radius:4px;background:var(--line)}
+.acc i b{display:block;height:100%;border-radius:4px;background:var(--soft)}
+.acc .cnn i b{background:var(--teal)}
+.acc .best i b{background:var(--amber)}
+.acc span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#test{padding:36px 0;background:var(--deep);color:#F6F7F4}
+#test .muted,#test .note{color:#A9C3BE}
+#test table th{color:#A9C3BE}#test th,#test td{border-color:#2A3F44}
+.prog{height:10px;background:#2A3F44;border-radius:6px;overflow:hidden;margin:14px 0}
+.prog b{display:block;height:100%;width:0;background:#5FC3B3;transition:width .2s}
+.big3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0}
+.big3 div{background:#18292E;border-radius:14px;padding:14px 16px}
+.big3 b{display:block;font-family:Rubik,Arial,sans-serif;font-size:34px;color:#5FC3B3;line-height:1.1}
+.big3 span{font-size:14px;color:#C9DCD8}
+#test select{background:#18292E;color:#F6F7F4;border-color:#2A3F44}
+#test .good{color:#5FC3B3;font-weight:600}#test .bad2{color:#F0985F;font-weight:600}
+footer{padding:28px 0 40px;font-size:15px}
+footer a{color:var(--teal)}

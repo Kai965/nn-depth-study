@@ -1,4 +1,4 @@
-"""Экспорт обученных моделей (сид 0) и демонстрационных данных для веб-версии прототипа (web/).
+"""Экспорт обученных моделей (сид 0) и демонстрационных данных для веб-версии прототипа (web/data/).
 
 Слои BatchNorm сворачиваются в веса предыдущего Conv2D/Dense, Dropout на инференсе не нужен,
 поэтому браузер выполняет ровно те же вычисления, что и Keras в режиме predict.
@@ -15,7 +15,7 @@ from src.data import CLASS_NAMES_RU, ROOT  # noqa: E402
 from src.inference import load_model  # noqa: E402
 from src.models import DESCRIPTIONS  # noqa: E402
 
-OUT = ROOT / "web"
+OUT = ROOT / "web" / "data"
 N_CHECK = 1000
 
 
@@ -71,7 +71,7 @@ def export(name):
             raise ValueError(cls)
     flush()
     raw = np.concatenate(chunks).tobytes()
-    (OUT / "models" / f"{name}.b64.txt").write_text(base64.b64encode(raw).decode())
+    (OUT / "models" / f"{name}.js").write_text(f'NN_DATA.models["{name}"] = "{base64.b64encode(raw).decode()}";\n')
     return {"name": name, "description": DESCRIPTIONS[name], "params": int(m.count_params()), "ops": ops, "floats": off}
 
 
@@ -79,12 +79,18 @@ def main():
     (OUT / "models").mkdir(parents=True, exist_ok=True)
     manifest = {"classes": CLASS_NAMES_RU, "models": [export(n) for n in DESCRIPTIONS]}
     d = np.load(ROOT / "data" / "interim" / "fashion_mnist.npz")
-    (OUT / "check_images.b64.txt").write_text(base64.b64encode(d["x_test"][:N_CHECK].astype("uint8").tobytes()).decode())
+    imgs = base64.b64encode(d["x_test"][:N_CHECK].astype("uint8").tobytes()).decode()
+    (OUT / "test_images.js").write_text(f'NN_DATA.testImages = "{imgs}";\n')
     res = ROOT / "experiments" / "results"
     manifest["check"] = {"n": N_CHECK, "labels": d["y_test"][:N_CHECK].tolist(),
                          "keras": {n: np.load(res / f"proba_{n}_s0.npy")[:N_CHECK].argmax(1).tolist() for n in DESCRIPTIONS},
                          "keras_full_acc": {n: float((np.load(res / f"proba_{n}_s0.npy").argmax(1) == d["y_test"]).mean()) for n in DESCRIPTIONS}}
-    (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False))
+    (OUT / "manifest.js").write_text("// Классы, архитектуры (список операций) и прогнозы Keras для сверки\n"
+                                     "window.NN_DATA = { models: {}, samples: {}, testImages: null };\n"
+                                     f"NN_DATA.manifest = {json.dumps(manifest, ensure_ascii=False)};\n")
+    samples = {p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+               for p in sorted((ROOT / "data" / "samples").glob("*.png"))}
+    (OUT / "samples.js").write_text(f"NN_DATA.samples = {json.dumps(samples)};\n")
     print("ok", sum(m["floats"] for m in manifest["models"]) * 4 / 1e6, "MB")
 
 
