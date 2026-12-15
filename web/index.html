@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прототип: классификация одежды нейросетями</title>
+<meta name="claude:search" content="Интерактивный веб-прототип итоговой кейсовой работы: восемь обученных нейронных сетей классифицируют изображения одежды Fashion-MNIST прямо в браузере. Можно выбрать пример из галереи или загрузить своё изображение, сравнить архитектуры, менять порог отказа и запустить тестовую апробацию на тестовой выборке. Похоже на демо-стенд модели машинного обучения.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6F7F4,#0F1D21);--card:light-dark(#FFFFFF,#18292E);--ink:light-dark(#14262B,#E8EFED);--soft:light-dark(#46585C,#A9BDB9);--line:light-dark(#DCE3E1,#2A3F44);--teal:light-dark(#1F7A6E,#5FC3B3);--amber:light-dark(#C8642A,#F0985F);--deep:#14262B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Arial,sans-serif;line-height:1.08;margin:0}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.muted{color:var(--soft)}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--teal);background:var(--teal);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--teal)}
+button:disabled{opacity:.5;cursor:default}
+select{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+canvas.px{image-rendering:pixelated;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{background:var(--deep);color:#F6F7F4;padding:28px 0 24px}
+header.top h1{font-size:clamp(30px,4.6vw,48px)}
+header.top p{margin:10px 0 0;color:#C9DCD8;max-width:820px}
+header.top .who{font-size:14px;color:#9FC0BA;margin-top:14px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.nav a{color:#F6F7F4;text-decoration:none;border:1px solid #3B5A60;border-radius:999px;padding:8px 14px;font-size:15px}.nav a:hover{background:#1F7A6E}
+</style>
+<header class="top"><div class="wrap">
+<h1>Нейросеть узнаёт одежду прямо в браузере</h1>
+<p>Веб-прототип кейса 19 «Влияние архитектуры нейронной сети». Здесь работают те же 8 обученных моделей, что в пояснительной записке: веса перенесены из Keras без изменений, вычисления идут на вашем устройстве, ничего не нужно устанавливать.</p>
+<p class="who">Бекбаев Алдияр · ИС-23-2р · Итоговая кейсовая работа, 2026</p>
+<nav class="nav"><a href="#demo">Проверка изображения</a><a href="#how">Как устроена работа</a><a href="#test">Тестовая апробация</a></nav>
+</div></header>
+
+<style>
+#demo{padding:28px 0 8px}
+.demo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.panel h3{font-size:20px;margin-bottom:6px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:12px}
+.gal button{padding:0;min-height:0;aspect-ratio:1;background:#000;border:2px solid transparent;border-radius:8px;overflow:hidden;position:relative}
+.gal button canvas{width:100%;height:100%}
+.gal button[aria-pressed=true]{border-color:var(--amber)}
+.gal .tag{position:absolute;left:0;right:0;bottom:0;font-size:10px;line-height:1.3;background:rgba(0,0,0,.6);color:#fff;font-weight:400;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gal .bad{background:rgba(200,100,42,.85)}
+.drop{margin-top:14px;border:2px dashed var(--line);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.drop.over{border-color:var(--teal)}
+.res{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:420px){.res{grid-template-columns:minmax(0,1fr)}}
+#big{width:150px;height:150px;background:#000;border-radius:10px}
+.verdict{font-family:Rubik,Arial,sans-serif;font-size:26px;font-weight:700;line-height:1.15}
+.verdict small{display:block;font:14px 'IBM Plex Sans',Arial,sans-serif;color:var(--soft);margin-top:4px}
+.ok{color:var(--teal)}.warn{color:var(--amber)}
+.ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.ctrl label{font-size:14px;color:var(--soft)}
+input[type=range]{width:160px;accent-color:var(--teal);min-height:44px}
+.bars{display:grid;gap:5px;margin-top:6px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:4px;background:var(--line)}
+.bar i b{display:block;height:100%;border-radius:4px;background:var(--teal)}
+.bar.top i b{background:var(--amber)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+</style>
+<section id="demo"><div class="wrap">
+<div class="demo">
+ <div class="panel">
+  <h3>1. Выберите изображение</h3>
+  <div class="muted" style="font-size:14px">Примеры из тестовой выборки Fashion-MNIST, которую модели не видели при обучении. Оранжевая подпись - пример, на котором лучшая модель ошибается.</div>
+  <div class="gal" id="gal"><span class="muted">Загрузка примеров…</span></div>
+  <div class="drop" id="drop">
+   <button class="ghost" id="pick" type="button">Загрузить своё фото</button>
+   <input type="file" id="file" accept="image/*" hidden>
+   <span class="muted" style="font-size:14px">или перетащите файл сюда. Ещё примеры:</span>
+   <button class="ghost" type="button" data-s="boot">ботинок.png</button>
+   <button class="ghost" type="button" data-s="trousers">брюки.png</button>
+   <button class="ghost" type="button" data-s="blank">пустое.png</button>
+  </div>
+ </div>
+ <div class="panel" aria-live="polite">
+  <h3>2. Ответ модели</h3>
+  <div class="ctrl">
+   <label for="model">Модель</label><select id="model"></select>
+   <label for="thr">Порог отказа <b id="thrv">0,60</b></label><input type="range" id="thr" min="0.3" max="0.95" step="0.05" value="0.6">
+  </div>
+  <div class="res">
+   <canvas id="big" class="px" width="28" height="28"></canvas>
+   <div><div class="verdict" id="verdict">Выберите изображение слева</div><div class="bars" id="bars"></div></div>
+  </div>
+  <h3 style="margin-top:20px">Все 8 архитектур на этом изображении</h3>
+  <table><thead><tr><th>Модель</th><th>Ответ</th><th class="n">Уверенность</th></tr></thead><tbody id="cmp"></tbody></table>
+  <div class="note" id="truth"></div>
+ </div>
+</div>
+</div></section>
+
+<style>
+#how{padding:36px 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.step b{display:block;font-family:Rubik,Arial,sans-serif;font-size:26px;color:var(--teal);line-height:1.1}
+.step h3{font-size:17px;margin:6px 0 4px}
+.step p{margin:0;font-size:14px;color:var(--soft)}
+.acc{margin-top:22px;display:grid;gap:6px;max-width:860px}
+.acc div{display:grid;grid-template-columns:120px minmax(0,1fr) 60px;gap:10px;align-items:center;font-size:14px}
+.acc i{display:block;height:18px;border-radius:4px;background:var(--line)}
+.acc i b{display:block;height:100%;border-radius:4px;background:var(--soft)}
+.acc .cnn i b{background:var(--teal)}
+.acc .best i b{background:var(--amber)}
+.acc span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<section id="how"><div class="wrap">
+<h2>Как устроена работа: от данных до прототипа</h2>
+<p class="muted" style="max-width:760px;margin:0">Вопрос кейса: почему добавление слоёв не всегда улучшает нейросеть. Чтобы ответить, все модели обучались в одинаковых условиях, и менялась только архитектура.</p>
+<div class="steps">
+ <div class="step"><b>70 000</b><h3>Данные</h3><p>Fashion-MNIST, 10 классов одежды 28×28. Скачаны из официального источника, проверены по MD5 и SHA-256. Разбиение 54 000 / 6 000 / 10 000.</p></div>
+ <div class="step"><b>8</b><h3>Архитектур</h3><p>От логистической регрессии до MLP с 1, 3 и 8 слоями, сигмоидной сети, сети с BatchNorm и Dropout и двух свёрточных сетей.</p></div>
+ <div class="step"><b>36</b><h3>Запусков</h3><p>Одинаковые Adam, батч, бюджет эпох и ранняя остановка. Несколько сидов на модель, всё записано в журнал.</p></div>
+ <div class="step"><b>p &lt; 0,05</b><h3>Статистика</h3><p>Доверительные интервалы, критерий Уэлча с поправкой Холма и критерий Макнемара. Тест использован один раз.</p></div>
+ <div class="step"><b>92,35 %</b><h3>Выбор модели</h3><p>Лучшая - свёрточная cnn6_bn: 92,35 % на тесте в среднем по 3 сидам. Глубокие MLP не лучше однослойной.</p></div>
+ <div class="step"><b>2 вида</b><h3>Прототип</h3><p>Streamlit и CLI для запуска на компьютере, и эта веб-версия для показа. Порог отказа 0,6: неуверенный ответ уходит человеку.</p></div>
+</div>
+<h3 style="margin-top:26px;font-size:20px">Точность на валидации, среднее по сидам</h3>
+<div class="acc" id="acc"></div>
+<p class="note">Источник: experiments/results/val_summary.csv в репозитории. Свёрточные сети выделены цветом, лучшая - оранжевым.</p>
+</div></section>
+
+<style>
+#test{padding:36px 0;background:var(--deep);color:#F6F7F4}
+#test .muted,#test .note{color:#A9C3BE}
+#test table th{color:#A9C3BE}#test th,#test td{border-color:#2A3F44}
+.prog{height:10px;background:#2A3F44;border-radius:6px;overflow:hidden;margin:14px 0}
+.prog b{display:block;height:100%;width:0;background:#5FC3B3;transition:width .2s}
+.big3{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0}
+.big3 div{background:#18292E;border-radius:14px;padding:14px 16px}
+.big3 b{display:block;font-family:Rubik,Arial,sans-serif;font-size:34px;color:#5FC3B3;line-height:1.1}
+.big3 span{font-size:14px;color:#C9DCD8}
+#test select{background:#18292E;color:#F6F7F4;border-color:#2A3F44}
+#test .good{color:#5FC3B3;font-weight:600}#test .bad2{color:#F0985F;font-weight:600}
+</style>
+<section id="test"><div class="wrap">
+<h2>Тестовая апробация</h2>
+<p class="muted" style="max-width:820px;margin:0">Апробация проверяет сценарии использования и прогоняет все 8 моделей по первым изображениям тестовой выборки прямо в браузере и сверяет каждый ответ с прогнозом той же модели в Keras, сохранённым при обучении. Совпадение 100 % значит, что веб-версия работает как исходная программа.</p>
+<h3 style="font-size:20px;margin:22px 0 8px">Сценарии проверки</h3>
+<p class="muted" style="margin:0 0 8px;max-width:820px">Восемь заранее выбранных случаев: обычные ответы, трудный класс, неуверенный ответ, уверенная ошибка модели, свои фотографии и некорректный ввод.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Вход</th><th>Ожидалось</th><th>Получено (cnn6_bn)</th><th class="n">Уверенность</th><th>Итог</th></tr></thead><tbody id="scn"><tr><td colspan="5" class="muted">Нажмите «Запустить апробацию».</td></tr></tbody></table></div>
+<h3 style="font-size:20px;margin:26px 0 0">Сверка с исходной программой на тестовой выборке</h3>
+<div class="ctrl">
+ <label for="nimg" style="color:#A9C3BE">Изображений</label>
+ <select id="nimg"><option value="200">200</option><option value="500" selected>500</option><option value="1000">1000</option></select>
+ <button id="run" type="button">Запустить апробацию</button>
+</div>
+<div class="prog"><b id="pbar"></b></div>
+<div id="pstat" class="muted" style="font-size:14px">Ещё не запускалась.</div>
+<div class="big3" id="kpi" hidden>
+ <div><b id="k1">-</b><span>точность cnn6_bn в браузере</span></div>
+ <div><b id="k2">-</b><span>совпадение с Keras по всем моделям</span></div>
+ <div><b id="k3">-</b><span>точность cnn6_bn на принятых ответах при пороге</span></div>
+</div>
+<div class="scroll"><table><thead><tr><th>Модель</th><th class="n">Точность в браузере</th><th class="n">Совпадение с Keras</th><th class="n">Keras, весь тест (10 000)</th><th class="n">Время, с</th></tr></thead><tbody id="tres"></tbody></table></div>
+<p class="note">Используются веса сида 0 из репозитория. В записке точность cnn6_bn 92,35 % - среднее по трём сидам на всех 10 000 изображениях; у одного сида 0 на всём тесте 91,46 %, на первых сотнях изображений значение немного отличается из-за малого объёма.</p>
+</div></section>
+
+<style>
+footer{padding:28px 0 40px;font-size:15px}
+footer a{color:var(--teal)}
+</style>
+<footer><div class="wrap">
+<p style="margin:0">Код, данные, журнал экспериментов и инструкция по запуску Streamlit-версии: <a href="https://github.com/Kai965/nn-depth-study">github.com/Kai965/nn-depth-study</a></p>
+<p class="muted" style="margin:6px 0 0">Порог отказа 0,6: если модель уверена меньше, ответ помечается «на проверку человеку». Пустое или однотонное изображение отклоняется. Свои фото обрабатываются так же, как в Python-версии: оттенки серого, 28×28, инверсия светлого фона.</p>
+</div></footer>
+
+<script type="text/plain" id="wsrc">
+const M={};
+function fwd(md,W,x){let a=x,h=28,c=1;
+ for(const op of md.ops){
+  if(op.t==='conv'){const k=op.k,ci=op.cin,co=op.cout,p=op.pad==='same'?1:0,H=p?h:h-2,out=new Float32Array(H*H*co);
+   for(let y=0;y<H;y++)for(let x0=0;x0<H;x0++){const o=(y*H+x0)*co;for(let q=0;q<co;q++)out[o+q]=W[op.b+q];
+    for(let ky=0;ky<k;ky++){const iy=y+ky-p;if(iy<0||iy>=h)continue;
+     for(let kx=0;kx<k;kx++){const ix=x0+kx-p;if(ix<0||ix>=h)continue;const ib=(iy*h+ix)*c,wb=op.w+(ky*k+kx)*ci*co;
+      for(let i=0;i<ci;i++){const v=a[ib+i];if(v===0)continue;const wr=wb+i*co;for(let q=0;q<co;q++)out[o+q]+=v*W[wr+q];}}}}
+   a=out;h=H;c=co;}
+  else if(op.t==='pool'){const H=h>>1,out=new Float32Array(H*H*c);
+   for(let y=0;y<H;y++)for(let x0=0;x0<H;x0++)for(let q=0;q<c;q++){let m=-Infinity;
+    for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const v=a[((2*y+dy)*h+2*x0+dx)*c+q];if(v>m)m=v;}out[(y*H+x0)*c+q]=m;}
+   a=out;h=H;}
+  else{const n=op.in,m=op.out,out=new Float32Array(m);for(let q=0;q<m;q++)out[q]=W[op.b+q];
+   for(let i=0;i<n;i++){const v=a[i];if(v===0)continue;const r=op.w+i*m;for(let q=0;q<m;q++)out[q]+=v*W[r+q];}a=out;}
+  if(op.act==='relu'){for(let i=0;i<a.length;i++)if(a[i]<0)a[i]=0;}
+  else if(op.act==='sigmoid'){for(let i=0;i<a.length;i++)a[i]=1/(1+Math.exp(-a[i]));}
+  else if(op.act==='softmax'){let mx=-Infinity;for(const v of a)if(v>mx)mx=v;let s=0;for(let i=0;i<a.length;i++){a[i]=Math.exp(a[i]-mx);s+=a[i];}for(let i=0;i<a.length;i++)a[i]/=s;}
+ }return a;}
+onmessage=e=>{const d=e.data;
+ if(d.cmd==='load'){M[d.md.name]={md:d.md,W:new Float32Array(d.buf)};postMessage({id:d.id});}
+ else if(d.cmd==='predict'){const r={};for(const n of d.names){r[n]=Array.from(fwd(M[n].md,M[n].W,d.x));}postMessage({id:d.id,r});}
+ else if(d.cmd==='batch'){const m=M[d.name],imgs=new Uint8Array(d.imgs),preds=[],t=performance.now(),x=new Float32Array(784);
+  for(let j=0;j<d.n;j++){for(let i=0;i<784;i++)x[i]=imgs[j*784+i]/255;const p=fwd(m.md,m.W,x);let b=0;for(let i=1;i<10;i++)if(p[i]>p[b])b=i;preds.push([b,p[b]]);
+   if(j%25===24)postMessage({id:d.id,prog:j+1});}
+  postMessage({id:d.id,done:true,preds,sec:(performance.now()-t)/1000});}
+};
+</script>
+<script>
+{
+const $=s=>document.querySelector(s),fmt=(v,d=1)=>(v*100).toFixed(d).replace('.',',')+' %';
+const EL=document.getElementById('emb'),EMB=EL?JSON.parse(EL.textContent):null;
+const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;};
+const getBin=p=>EMB?Promise.resolve(b64(EMB.bins[p])):p.endsWith('.bin')?fetch(p.replace(/\.bin$/,'.b64.txt')).then(r=>{if(!r.ok)throw new Error(p);return r.text();}).then(t=>b64(t.trim())):fetch(p).then(r=>{if(!r.ok)throw new Error(p);return r.arrayBuffer();});
+const getJSON=p=>EMB?Promise.resolve(EMB.manifest):fetch(p).then(r=>r.json());
+const W=new Worker(URL.createObjectURL(new Blob([$('#wsrc').textContent],{type:'text/javascript'})));
+let seq=0;const cb={};W.onmessage=e=>{const f=cb[e.data.id];if(f)f(e.data);};
+const call=(msg,on)=>new Promise(res=>{const id=++seq;cb[id]=d=>{if(on&&d.prog)on(d.prog);if(!d.prog){delete cb[id];res(d);}};W.postMessage({...msg,id},msg.buf?[msg.buf]:[]);});
+let MAN,IMGS,curTrue=null,lastR=null;const loaded={};
+const NAMES={softmax:'softmax (база)',mlp1:'MLP, 1 слой',mlp3:'MLP, 3 слоя',mlp8:'MLP, 8 слоёв',mlp8_sigmoid:'MLP, 8 слоёв, сигмоида',mlp8_bn_do:'MLP, 8 + BN + Dropout',cnn2:'CNN, 2 блока',cnn6_bn:'CNN, 6 слоёв + BN'};
+const VAL={softmax:.8588,mlp1:.8873,mlp3:.8852,mlp8:.8822,mlp8_sigmoid:.8722,mlp8_bn_do:.8750,cnn2:.9061,cnn6_bn:.9251};
+$('#acc').innerHTML=Object.entries(VAL).map(([k,v])=>`<div class="${k.startsWith('cnn')?'cnn':''} ${k==='cnn6_bn'?'best':''}"><span>${NAMES[k]}</span><i><b style="width:${((v-.8)/.15*100).toFixed(1)}%"></b></i><span>${fmt(v)}</span></div>`).join('');
+function load(name){if(!loaded[name]){const md=MAN.models.find(m=>m.name===name);loaded[name]=getBin('models/'+name+'.bin').then(buf=>call({cmd:'load',md,buf}));}return loaded[name];}
+function draw(cv,x){const g=cv.getContext('2d'),im=g.createImageData(28,28);for(let i=0;i<784;i++){const v=Math.round(x[i]*255);im.data.set([v,v,v,255],i*4);}g.putImageData(im,0,0);}
+const testImg=i=>{const x=new Float32Array(784);for(let j=0;j<784;j++)x[j]=IMGS[i*784+j]/255;return x;};
+async function predictAll(x){const names=MAN.models.map(m=>m.name);await Promise.all(names.map(load));return (await call({cmd:'predict',names,x:Array.from(x)})).r;}
+const top=p=>{let k=0;for(let i=1;i<10;i++)if(p[i]>p[k])k=i;return k;};
+function prep(src){const w=src.width,h=src.height,n=Math.max(w,h),t=document.createElement('canvas');t.width=t.height=n;const g=t.getContext('2d');
+ g.drawImage(src,0,0);const d0=g.getImageData(0,0,n,n).data,lum=i=>.299*d0[i]+.587*d0[i+1]+.114*d0[i+2];let s=0,c=0;
+ for(let x=0;x<w;x++){s+=lum(x*4)+lum(((h-1)*n+x)*4);c+=2;}for(let y=0;y<h;y++){s+=lum(y*n*4)+lum((y*n+w-1)*4);c+=2;}
+ const bg=Math.round(s/c);g.fillStyle=`rgb(${bg},${bg},${bg})`;g.fillRect(0,0,n,n);g.drawImage(src,Math.floor((n-w)/2),Math.floor((n-h)/2));
+ const o=document.createElement('canvas');o.width=o.height=28;const go=o.getContext('2d');go.imageSmoothingEnabled=true;go.imageSmoothingQuality='high';go.drawImage(t,0,0,28,28);
+ const d=go.getImageData(0,0,28,28).data,x=new Float32Array(784);for(let i=0;i<784;i++)x[i]=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255;
+ let bm=0;for(let i=0;i<28;i++)bm+=x[i]+x[27*28+i]+x[i*28]+x[i*28+27];if(bm/112>.5)for(let i=0;i<784;i++)x[i]=1-x[i];
+ let mu=0;for(const v of x)mu+=v;mu/=784;let sd=0;for(const v of x)sd+=(v-mu)**2;return {x,sd:Math.sqrt(sd/784)};}
+async function readFile(blob){let bmp;try{bmp=await createImageBitmap(blob);}catch(e){return {err:'Файл не является изображением'};}
+ const {x,sd}=prep(bmp);if(sd<.02)return {x,err:'Изображение пустое или однотонное: объект не найден'};return {x};}
+function reject(msg,x){lastR=null;if(x)draw($('#big'),x);else $('#big').getContext('2d').clearRect(0,0,28,28);
+ $('#verdict').innerHTML=`<span class="warn">Отказ</span><small>${msg}. Так же отвечает Python-версия (код выхода 3).</small>`;$('#bars').innerHTML='';$('#cmp').innerHTML='';$('#truth').textContent='';}
+async function show(x,truth){curTrue=truth;draw($('#big'),x);$('#verdict').textContent='Считаю…';render(await predictAll(x));}
+function render(r){if(!r)return;lastR=r;const sel=$('#model').value,thr=+$('#thr').value,p=r[sel],C=MAN.classes;
+ const ord=[...p.keys()].sort((a,b)=>p[b]-p[a]),b=ord[0];
+ $('#verdict').innerHTML=p[b]>=thr?`<span class="ok">${C[b]}</span><small>Уверенность ${fmt(p[b])} - не ниже порога, ответ принят</small>`:`<span class="warn">На проверку человеку</span><small>Похоже на «${C[b]}», но уверенность ${fmt(p[b])} ниже порога ${thr.toFixed(2).replace('.',',')}</small>`;
+ $('#bars').innerHTML=ord.map((i,j)=>`<div class="bar ${j===0?'top':''}"><span>${C[i]}</span><i><b style="width:${(p[i]*100).toFixed(1)}%"></b></i><span>${fmt(p[i])}</span></div>`).join('');
+ $('#cmp').innerHTML=MAN.models.map(m=>{const q=r[m.name],k=top(q),good=curTrue==null?'':(k===curTrue?' class="ok"':' class="warn"');
+  return `<tr${m.name===sel?' style="font-weight:600"':''}><td>${NAMES[m.name]}</td><td${good}>${q[k]<thr?'? ':''}${C[k]}</td><td class="n">${fmt(q[k])}</td></tr>`;}).join('');
+ $('#truth').textContent=curTrue==null?'Своё изображение: правильный ответ неизвестен. «?» - уверенность ниже порога.':`Правильный ответ (разметка датасета): ${C[curTrue]}. Зелёным - верные ответы, оранжевым - ошибки, «?» - уверенность ниже порога.`;}
+$('#model').onchange=()=>render(lastR);
+$('#thr').oninput=()=>{$('#thrv').textContent=(+$('#thr').value).toFixed(2).replace('.',',');render(lastR);};
+const unpress=()=>document.querySelectorAll('.gal button').forEach(b=>b.setAttribute('aria-pressed','false'));
+async function userFile(blob){unpress();const r=await readFile(blob);if(r.err)return reject(r.err,r.x);show(r.x,null);}
+const sample=n=>getBin('samples/'+n+'.png').then(b=>new Blob([b],{type:'image/png'}));
+$('#pick').onclick=()=>$('#file').click();$('#file').onchange=e=>{const f=e.target.files[0];if(f)userFile(f);};
+const dz=$('#drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');const f=e.dataTransfer.files[0];if(f)userFile(f);};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sample(b.dataset.s).then(userFile));
+async function init(){MAN=await getJSON('manifest.json');IMGS=new Uint8Array(await getBin('check_images.bin'));
+ $('#model').innerHTML=MAN.models.map(m=>`<option value="${m.name}" ${m.name==='cnn6_bn'?'selected':''}>${NAMES[m.name]}</option>`).join('');
+ const L=MAN.check.labels,K=MAN.check.keras.cnn6_bn,pick=[66];
+ for(let c=0;c<10;c++){let n=0;for(let i=0;i<L.length&&n<2;i++)if(L[i]===c&&K[i]===c&&!pick.includes(i)){pick.push(i);n++;}}
+ let e=0;for(let i=0;i<L.length&&e<5;i++)if(K[i]!==L[i]&&!pick.includes(i)){pick.push(i);e++;}
+ $('#gal').innerHTML=pick.map(i=>`<button type="button" data-i="${i}" aria-pressed="false" title="Тест №${i}: ${MAN.classes[L[i]]}"><canvas class="px" width="28" height="28"></canvas><span class="tag ${K[i]!==L[i]?'bad':''}">${MAN.classes[L[i]]}</span></button>`).join('');
+ document.querySelectorAll('.gal button').forEach(b=>{const i=+b.dataset.i;draw(b.querySelector('canvas'),testImg(i));
+  b.onclick=()=>{unpress();b.setAttribute('aria-pressed','true');show(testImg(i),L[i]);};});
+ document.querySelector('.gal button[data-i="66"]').click();}
+const SCN=[{t:'Тест №66, пуловер',i:66,exp:'Пуловер'},{t:'Тест №4, рубашка (трудный класс)',i:4,exp:'Рубашка'},{t:'Тест №42, платье (неоднозначное)',i:42,exp:'На проверку человеку'},
+ {t:'Тест №23, ботинок',i:23,exp:'Ботинок'},{t:'Своё фото: ботинок на светлом фоне',s:'boot',exp:'Ботинок'},{t:'Своё фото: брюки',s:'trousers',exp:'Брюки'},
+ {t:'Пустое изображение',s:'blank',exp:'Отказ'},{t:'Текстовый файл вместо картинки',txt:1,exp:'Отказ'}];
+async function runScn(){const C=MAN.classes,thr=+$('#thr').value,rows=[];let ok=0;
+ for(const s of SCN){let x,err;if(s.i!=null)x=testImg(s.i);else{const r=await readFile(s.txt?new Blob(['это не картинка'],{type:'text/plain'}):await sample(s.s));x=r.x;err=r.err;}
+  let got,conf='-';if(err)got='Отказ: '+err.toLowerCase();else{const p=(await predictAll(x)).cnn6_bn,k=top(p);conf=fmt(p[k]);got=p[k]>=thr?C[k]:'На проверку человеку (похоже на «'+C[k]+'»)';}
+  const pass=got.startsWith(s.exp);ok+=pass;rows.push(`<tr><td>${s.t}</td><td>${s.exp}</td><td>${got}</td><td class="n">${conf}</td><td class="${pass?'good':'bad2'}">${pass?'как ожидалось':'ошибка модели'}</td></tr>`);}
+ $('#scn').innerHTML=rows.join('');return ok;}
+$('#run').onclick=async()=>{const n=+$('#nimg').value,L=MAN.check.labels,thr=+$('#thr').value;$('#run').disabled=true;$('#tres').innerHTML='';
+ $('#pstat').textContent='Сценарии…';const ok=await runScn();
+ const order=MAN.models.map(m=>m.name),total=order.length*n;let done=0,agreeAll=0;const t0=performance.now();
+ for(const name of order){await load(name);$('#pstat').textContent=`Считаю ${NAMES[name]}…`;
+  const d=await call({cmd:'batch',name,n,imgs:IMGS.slice(0,n*784).buffer},k=>{$('#pbar').style.width=((done+k)/total*100)+'%';});
+  done+=n;$('#pbar').style.width=(done/total*100)+'%';
+  let acc=0,agr=0,accA=0,nA=0;d.preds.forEach(([k,p],i)=>{acc+=k===L[i];agr+=k===MAN.check.keras[name][i];if(p>=thr){nA++;accA+=k===L[i];}});agreeAll+=agr;
+  $('#tres').insertAdjacentHTML('beforeend',`<tr><td>${NAMES[name]}</td><td class="n">${fmt(acc/n)}</td><td class="n">${fmt(agr/n)}</td><td class="n">${fmt(MAN.check.keras_full_acc[name],2)}</td><td class="n">${d.sec.toFixed(1).replace('.',',')}</td></tr>`);
+  if(name==='cnn6_bn'){$('#kpi').hidden=false;$('#k1').textContent=fmt(acc/n);$('#k3').textContent=fmt(accA/nA);$('#k3').nextElementSibling.textContent=`точность cnn6_bn на принятых ответах (принято ${fmt(nA/n,0)})`;}}
+ $('#k2').textContent=fmt(agreeAll/total);$('#pstat').textContent=`Готово: сценарии ${ok} из ${SCN.length} как ожидалось; ${total} прогнозов сверено с Keras за ${((performance.now()-t0)/1000).toFixed(0)} с на этом устройстве.`;$('#run').disabled=false;};
+init().catch(e=>{$('#gal').textContent='Не удалось загрузить модели: '+e.message;});
+}
+</script>
+</body>
+</html>
