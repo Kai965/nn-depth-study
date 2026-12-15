@@ -2,29 +2,43 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "1. Прототип Streamlit (сайт на localhost:8501)",
+      "name": "1. Открыть сайт проекта (веб-версия)",
       "type": "debugpy",
       "request": "launch",
-      "module": "streamlit",
-      "args": ["run", "app/streamlit_app.py"],
-      "cwd": "${workspaceFolder}",
-      "justMyCode": true
-    },
-    {
-      "name": "2. CLI: классифицировать ботинок (data/samples/boot.png)",
-      "type": "debugpy",
-      "request": "launch",
-      "module": "src.cli",
-      "args": ["data/samples/boot.png", "--model", "cnn6_bn", "--threshold", "0.6"],
+      "program": "${workspaceFolder}/main.py",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     },
     {
-      "name": "3. Автотесты (pytest, 25 тестов)",
+      "name": "2. Streamlit-версия (localhost:8501)",
       "type": "debugpy",
       "request": "launch",
-      "module": "pytest",
-      "args": ["-v"],
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "streamlit"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "3. CLI: классифицировать ботинок",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "cli"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "4. Автотесты (pytest)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": [
+        "tests"
+      ],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     }

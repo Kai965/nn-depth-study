@@ -2,15 +2,64 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Открыть веб-версию (web/index.html)",
+      "label": "▶ Открыть сайт проекта (веб-версия)",
       "type": "shell",
-      "command": "start \"\" \"${workspaceFolder}\\web\\index.html\"",
+      "command": "python",
+      "args": [
+        "main.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "presentation": {
+        "reveal": "silent"
+      },
       "problemMatcher": []
     },
     {
-      "label": "Пересобрать веб-версию после переобучения",
+      "label": "Запустить Streamlit-версию (localhost:8501)",
       "type": "shell",
-      "command": ".venv\\Scripts\\python.exe scripts/export_web.py; .venv\\Scripts\\python.exe scripts/build_web_single.py",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "main.py",
+        "streamlit"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "CLI: классифицировать ботинок",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "main.py",
+        "cli"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Автотесты (pytest)",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": [
+        "main.py",
+        "tests"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
       "problemMatcher": []
     }
   ]
