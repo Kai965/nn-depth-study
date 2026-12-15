@@ -27,6 +27,9 @@ app/streamlit_app.py       прототип на Streamlit
 web/index.html             веб-версия прототипа (браузер, без сервера): js/nn.js — нейросеть, js/preprocess.js —
                            подготовка фото, js/app.js — интерфейс, js/approbation.js — апробация, data/ — веса
 web/dist/NN_demo.html      та же веб-версия одним файлом
+data/fashion.sqlite        база SQLite: classes, models, runs, images, predictions, представление errors
+src/database.py            сборка базы из артефактов эксперимента: python -m src.database
+scripts/check_excel.py     сверка выгрузки Excel из веб-версии с базой
 scripts/export_web.py      перенос весов моделей в веб-версию (BatchNorm сворачивается в веса)
 notebooks/                 01_eda.ipynb, 02_experiments.ipynb (выполнены)
 experiments/log.csv        журнал всех запусков; runs/*.json — история обучения; results/ — сводки
@@ -61,9 +64,11 @@ python -m src.cli data/samples/boot.png --model cnn6_bn --threshold 0.6
 
 Веб-версия: `web/index.html` или `web/dist/NN_demo.html` открывается двойным щелчком. Разделы: проверка изображения (примеры из теста,
 своё фото, порог отказа, ответы всех 8 моделей), «Как устроена работа» и «Тестовая апробация» (сценарии и сверка
-прогнозов с Keras на 1000 тестовых изображениях). Пересборка после переобучения:
+прогнозов с Keras на 1000 тестовых изображениях). Кнопка «Скачать Excel» сохраняет отчёт апробации (листы «Сводка», «Прогнозы», «Ошибки», «Сценарии», «Журнал»);
+панель «База данных» показывает структуру SQLite и результаты запросов. Сверка выгрузки с базой:
+`python scripts/check_excel.py NN_approbation_report.xlsx`. Пересборка после переобучения:
 ```bash
-python scripts/export_web.py && python scripts/build_web_single.py
+python -m src.database && python scripts/export_web.py && python scripts/build_web_single.py
 ```
 
 ## Тесты

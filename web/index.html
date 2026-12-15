@@ -13,7 +13,7 @@
 <h1>Нейросеть узнаёт одежду прямо в браузере</h1>
 <p>Веб-прототип кейса 19 «Влияние архитектуры нейронной сети». Здесь работают те же 8 обученных моделей, что в пояснительной записке: веса перенесены из Keras без изменений, вычисления идут на вашем устройстве, ничего не нужно устанавливать.</p>
 <p class="who">Бекбаев Алдияр · ИС-23-2р · Итоговая кейсовая работа, 2026</p>
-<nav class="nav"><a href="#demo">Проверка изображения</a><a href="#how">Как устроена работа</a><a href="#test">Тестовая апробация</a></nav>
+<nav class="nav"><a href="#demo">Проверка изображения</a><a href="#how">Как устроена работа</a><a href="#test">Тестовая апробация</a><a href="#db">База данных</a></nav>
 </div></header>
 
 <section id="demo"><div class="wrap">
@@ -57,7 +57,7 @@
  <div class="step"><b>36</b><h3>Запусков</h3><p>Одинаковые Adam, батч, бюджет эпох и ранняя остановка. Несколько сидов на модель, всё записано в журнал.</p></div>
  <div class="step"><b>p &lt; 0,05</b><h3>Статистика</h3><p>Доверительные интервалы, критерий Уэлча с поправкой Холма и критерий Макнемара. Тест использован один раз.</p></div>
  <div class="step"><b>92,35 %</b><h3>Выбор модели</h3><p>Лучшая - свёрточная cnn6_bn: 92,35 % на тесте в среднем по 3 сидам. Глубокие MLP не лучше однослойной.</p></div>
- <div class="step"><b>2 вида</b><h3>Прототип</h3><p>Streamlit и CLI для запуска на компьютере, и эта веб-версия для показа. Порог отказа 0,6: неуверенный ответ уходит человеку.</p></div>
+ <div class="step"><b>SQLite + Excel</b><h3>Прототип</h3><p>Streamlit, CLI и эта веб-версия. Результаты - в базе SQLite, отчёт апробации выгружается в Excel. Порог отказа 0,6: неуверенный ответ уходит человеку.</p></div>
 </div>
 <h3 style="margin-top:26px;font-size:20px">Точность на валидации, среднее по сидам</h3>
 <div class="acc" id="acc"></div>
@@ -75,6 +75,7 @@
  <label for="nimg" style="color:#A9C3BE">Изображений</label>
  <select id="nimg"><option value="200">200</option><option value="500" selected>500</option><option value="1000">1000</option></select>
  <button id="run" type="button">Запустить апробацию</button>
+ <button id="xlsx" class="ghost light" type="button" disabled>Скачать Excel</button>
 </div>
 <div class="prog"><b id="pbar"></b></div>
 <div id="pstat" class="muted" style="font-size:14px">Ещё не запускалась.</div>
@@ -85,6 +86,14 @@
 </div>
 <div class="scroll"><table><thead><tr><th>Модель</th><th class="n">Точность в браузере</th><th class="n">Совпадение с Keras</th><th class="n">Keras, весь тест (10 000)</th><th class="n">Время, с</th></tr></thead><tbody id="tres"></tbody></table></div>
 <p class="note">Используются веса сида 0 из репозитория. В записке точность cnn6_bn 92,35 % - среднее по трём сидам на всех 10 000 изображениях; у одного сида 0 на всём тесте 91,46 %, на первых сотнях изображений значение немного отличается из-за малого объёма.</p>
+</div></section>
+
+<section id="db"><div class="wrap">
+<h2>База данных</h2>
+<p class="muted" style="max-width:820px;margin:0">Результаты эксперимента хранятся в базе SQLite <code>data/fashion.sqlite</code> (собирается командой <code>python -m src.database</code>). Из неё при сборке страницы берутся разметка тестовых изображений и прогнозы Keras для сверки. Ниже - структура базы и результаты запросов на момент сборки.</p>
+<div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Таблица</th><th>Поля</th><th>Связи (внешние ключи)</th><th class="n">Записей</th></tr></thead><tbody id="dbtables"></tbody></table></div>
+<h3 style="font-size:20px;margin:22px 0 8px">Запросы</h3>
+<div id="dbqueries" class="qs"></div>
 </div></section>
 
 <footer><div class="wrap">
@@ -106,9 +115,12 @@
 <script src="data/models/cnn6_bn.js"></script>
 
 <!-- Код страницы -->
+<script src="js/vendor/xlsx.full.min.js"></script>
 <script src="js/nn.js"></script>
 <script src="js/preprocess.js"></script>
 <script src="js/app.js"></script>
+<script src="js/database.js"></script>
+<script src="js/excel.js"></script>
 <script src="js/approbation.js"></script>
 </body>
 </html>

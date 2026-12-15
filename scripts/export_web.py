@@ -75,17 +75,48 @@ def export(name):
     return {"name": name, "description": DESCRIPTIONS[name], "params": int(m.count_params()), "ops": ops, "floats": off}
 
 
+def db_snapshot(con):
+    """Снимок базы для панели «База данных»: структура таблиц, связи, число записей и примеры запросов."""
+    tables = []
+    for (name, kind) in con.execute("SELECT name, type FROM sqlite_master WHERE type IN ('table','view') ORDER BY rowid"):
+        cols = [r[1] for r in con.execute(f"PRAGMA table_info({name})")]
+        fks = [f"{r[3]} → {r[2]}.{r[4]}" for r in con.execute(f"PRAGMA foreign_key_list({name})")]
+        n = con.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
+        tables.append({"name": name, "kind": kind, "columns": cols, "fk": fks, "rows": n})
+    queries = [
+        "SELECT COUNT(*) AS ошибок FROM errors WHERE model = 'cnn6_bn'",
+        "SELECT model, COUNT(*) AS ошибок FROM errors GROUP BY model ORDER BY ошибок",
+        "SELECT true_class, pred_class, COUNT(*) AS n FROM errors WHERE model = 'cnn6_bn' "
+        "GROUP BY true_class, pred_class ORDER BY n DESC LIMIT 5",
+    ]
+    res = []
+    for q in queries:
+        cur = con.execute(q)
+        res.append({"sql": q, "columns": [c[0] for c in cur.description], "rows": cur.fetchall()})
+    return {"tables": tables, "queries": res}
+
+
 def main():
+    from src.database import DB_PATH, connect
     (OUT / "models").mkdir(parents=True, exist_ok=True)
     manifest = {"classes": CLASS_NAMES_RU, "models": [export(n) for n in DESCRIPTIONS]}
     d = np.load(ROOT / "data" / "interim" / "fashion_mnist.npz")
     imgs = base64.b64encode(d["x_test"][:N_CHECK].astype("uint8").tobytes()).decode()
     (OUT / "test_images.js").write_text(f'NN_DATA.testImages = "{imgs}";\n')
-    res = ROOT / "experiments" / "results"
-    manifest["check"] = {"n": N_CHECK, "labels": d["y_test"][:N_CHECK].tolist(),
-                         "keras": {n: np.load(res / f"proba_{n}_s0.npy")[:N_CHECK].argmax(1).tolist() for n in DESCRIPTIONS},
-                         "keras_full_acc": {n: float((np.load(res / f"proba_{n}_s0.npy").argmax(1) == d["y_test"]).mean()) for n in DESCRIPTIONS}}
-    (OUT / "manifest.js").write_text("// Классы, архитектуры (список операций) и прогнозы Keras для сверки\n"
+    con = connect(DB_PATH)   # разметка и прогнозы Keras берутся из базы SQLite (python -m src.database)
+    labels = [r[0] for r in con.execute("SELECT label FROM images WHERE id < ? ORDER BY id", (N_CHECK,))]
+    keras = {m: [r[0] for r in con.execute("SELECT pred FROM predictions WHERE model = ? AND image_id < ? ORDER BY image_id",
+                                           (m, N_CHECK))] for m in DESCRIPTIONS}
+    full = {m: con.execute("SELECT AVG(correct) FROM predictions WHERE model = ?", (m,)).fetchone()[0] for m in DESCRIPTIONS}
+    info = {r[0]: {"description": r[1], "params": r[2], "val_acc": r[3], "test_acc": r[4]}
+            for r in con.execute("SELECT name, description, params, val_acc, test_acc FROM models")}
+    runs = [list(r) for r in con.execute("SELECT experiment_id, model, seed, epochs, best_epoch, train_acc, val_acc, "
+                                          "val_loss, gap_acc, time_s, commit_hash FROM runs ORDER BY rowid")]
+    manifest["check"] = {"n": N_CHECK, "labels": labels, "keras": keras, "keras_full_acc": full}
+    manifest["model_info"] = info
+    manifest["runs"] = runs
+    manifest["db"] = db_snapshot(con)
+    (OUT / "manifest.js").write_text("// Классы, архитектуры (список операций), прогнозы Keras и снимок базы SQLite\n"
                                      "window.NN_DATA = { models: {}, samples: {}, testImages: null };\n"
                                      f"NN_DATA.manifest = {json.dumps(manifest, ensure_ascii=False)};\n")
     samples = {p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()

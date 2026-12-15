@@ -79,3 +79,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 #test .good{color:#5FC3B3;font-weight:600}#test .bad2{color:#F0985F;font-weight:600}
 footer{padding:28px 0 40px;font-size:15px}
 footer a{color:var(--teal)}
+/* кнопка Excel на тёмном фоне, панель «База данных» */
+#test button.light{color:#5FC3B3;border-color:#5FC3B3}
+#db{padding:36px 0}
+#db code{background:var(--line);padding:1px 6px;border-radius:5px;font-size:14px}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.q code{display:block;background:none;padding:0 0 8px;font-size:13px;color:var(--soft)}

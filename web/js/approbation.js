@@ -15,8 +15,11 @@ const SCENARIOS = [
   { title: 'Текстовый файл вместо картинки', text: true, expect: 'Отказ' },
 ];
 
+const APPROB = { done: false };   // результаты последней апробации - для выгрузки в Excel
+
 async function runScenarios() {
   const C = MAN.classes, thr = +$('#thr').value, rows = []; let ok = 0;
+  APPROB.scenarios = [];
   for (const s of SCENARIOS) {
     let x, err;
     if (s.i != null) x = testImage(s.i);
@@ -31,6 +34,7 @@ async function runScenarios() {
       got = p[k] >= thr ? C[k] : 'На проверку человеку (похоже на «' + C[k] + '»)';
     }
     const pass = got.startsWith(s.expect); ok += pass;
+    APPROB.scenarios.push([s.title, s.expect, got, conf, pass ? 'как ожидалось' : 'ошибка модели']);
     rows.push(`<tr><td>${s.title}</td><td>${s.expect}</td><td>${got}</td><td class="n">${conf}</td><td class="${pass ? 'good' : 'bad2'}">${pass ? 'как ожидалось' : 'ошибка модели'}</td></tr>`);
   }
   $('#scn').innerHTML = rows.join('');
@@ -39,7 +43,8 @@ async function runScenarios() {
 
 async function runApprobation() {
   const n = +$('#nimg').value, L = MAN.check.labels, thr = +$('#thr').value;
-  $('#run').disabled = true; $('#tres').innerHTML = ''; $('#pstat').textContent = 'Сценарии…';
+  $('#run').disabled = true; $('#xlsx').disabled = true; $('#tres').innerHTML = ''; $('#pstat').textContent = 'Сценарии…';
+  Object.assign(APPROB, { done: false, n, thr, date: new Date(), perModel: {} });
   const ok = await runScenarios();
   const order = MAN.models.map(m => m.name), total = order.length * n; let done = 0, agreeAll = 0;
   const t0 = performance.now();
@@ -50,6 +55,7 @@ async function runApprobation() {
     let acc = 0, agree = 0, accA = 0, nA = 0;
     d.preds.forEach(([k, p], i) => { acc += k === L[i]; agree += k === MAN.check.keras[name][i]; if (p >= thr) { nA++; accA += k === L[i]; } });
     agreeAll += agree;
+    APPROB.perModel[name] = { acc: acc / n, agree: agree / n, accepted: nA / n, accAccepted: accA / nA, sec: d.sec, preds: d.preds };
     $('#tres').insertAdjacentHTML('beforeend', `<tr><td>${NAMES[name]}</td><td class="n">${fmt(acc / n)}</td><td class="n">${fmt(agree / n)}</td><td class="n">${fmt(MAN.check.keras_full_acc[name], 2)}</td><td class="n">${d.sec.toFixed(1).replace('.', ',')}</td></tr>`);
     if (name === 'cnn6_bn') {
       $('#kpi').hidden = false; $('#k1').textContent = fmt(acc / n); $('#k3').textContent = fmt(accA / nA);
@@ -58,8 +64,11 @@ async function runApprobation() {
   }
   $('#k2').textContent = fmt(agreeAll / total);
   $('#pstat').textContent = `Готово: сценарии ${ok} из ${SCENARIOS.length} как ожидалось; ${total} прогнозов сверено с Keras за ${((performance.now() - t0) / 1000).toFixed(0)} с на этом устройстве.`;
-  $('#run').disabled = false;
+  Object.assign(APPROB, { done: true, scenariosOk: ok, agreeAll: agreeAll / total });
+  $('#run').disabled = false; $('#xlsx').disabled = false;
 }
 
 $('#run').onclick = runApprobation;
+$('#xlsx').onclick = downloadExcel;
 initPage();
+renderDatabase();
