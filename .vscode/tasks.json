@@ -1,0 +1,17 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Открыть веб-версию (web/dist/NN_demo.html)",
+      "type": "shell",
+      "command": "start \"\" \"${workspaceFolder}\\web\\dist\\NN_demo.html\"",
+      "problemMatcher": []
+    },
+    {
+      "label": "Пересобрать веб-версию после переобучения",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python.exe scripts/export_web.py; .venv\\Scripts\\python.exe scripts/build_web_single.py",
+      "problemMatcher": []
+    }
+  ]
+}

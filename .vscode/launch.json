@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "1. Прототип Streamlit (сайт на localhost:8501)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "streamlit",
+      "args": ["run", "app/streamlit_app.py"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true
+    },
+    {
+      "name": "2. CLI: классифицировать ботинок (data/samples/boot.png)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.cli",
+      "args": ["data/samples/boot.png", "--model", "cnn6_bn", "--threshold", "0.6"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "3. Автотесты (pytest, 25 тестов)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-v"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}
